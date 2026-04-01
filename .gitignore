@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+build/
+dist/
+*.spec
+
+data/
+run.log
+run-dev.log
+
+installers/
+ChatGPT Image *.png
+
+icon-source.png
+
+.DS_Store
+Thumbs.db

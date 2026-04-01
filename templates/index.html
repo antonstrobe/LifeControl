@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Life Control</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <style>
+    :root {
+      --bg: #08101d;
+      --bg-soft: #0d182b;
+      --panel: rgba(10, 18, 34, 0.88);
+      --panel-strong: rgba(8, 14, 27, 0.96);
+      --line: rgba(160, 190, 216, 0.14);
+      --text: #f4f7fb;
+      --muted: #93a5ba;
+      --accent: #4ad7c4;
+      --warn: #ff8a63;
+      --warn-soft: rgba(255, 138, 99, 0.14);
+      --shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI Variable Text", "Trebuchet MS", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at left top, rgba(74, 215, 196, 0.15), transparent 24%),
+        linear-gradient(180deg, #07111d 0%, #0b1628 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+      background-size: 22px 22px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.82), transparent);
+    }
+
+    .shell {
+      width: min(1540px, calc(100% - 20px));
+      margin: 12px auto 20px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .topbar,
+    .alerts,
+    .camera-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .topbar {
+      padding: 16px 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .topbar-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: grid;
+      gap: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 0.95;
+    }
+
+    .brand-copy {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .toolbar {
+      display: grid;
+      gap: 10px;
+      justify-items: end;
+      min-width: min(100%, 420px);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 0 rgba(74, 215, 196, 0.7);
+      animation: pulse 1.8s infinite;
+    }
+
+    .status-pill.offline .status-dot {
+      background: var(--warn);
+      animation: none;
+    }
+
+    .metric-strip {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric-chip {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .metric-chip span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .metric-chip strong {
+      display: block;
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: minmax(0, 1.9fr) 320px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .camera-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .camera-card {
+      overflow: hidden;
+    }
+
+    .camera-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      padding: 14px 14px 0;
+    }
+
+    .camera-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .video-name {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 3px;
+      min-height: 18px;
+      word-break: break-word;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      white-space: nowrap;
+    }
+
+    .badge.alert {
+      color: #ffd7ca;
+      border-color: rgba(255, 138, 99, 0.45);
+      background: var(--warn-soft);
+    }
+
+    .stream-wrap {
+      padding: 12px 14px 0;
+    }
+
+    .stream {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .camera-body {
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-box {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      min-height: 72px;
+    }
+
+    .stat-box strong {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .stat-box span {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .controls {
+      display: grid;
+      gap: 10px;
+    }
+
+    .control-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+
+    button,
+    input[type="number"] {
+      border: 0;
+      border-radius: 12px;
+      font: inherit;
+    }
+
+    input[type="number"] {
+      min-height: 40px;
+      padding: 0 12px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      flex: 1 1 110px;
+    }
+
+    button {
+      min-height: 40px;
+      padding: 0 14px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #04141c;
+      background: linear-gradient(135deg, var(--accent), #78edcf);
+      transition: transform 160ms ease, opacity 160ms ease, box-shadow 160ms ease;
+      box-shadow: 0 10px 22px rgba(74, 215, 196, 0.18);
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      box-shadow: none;
+    }
+
+    button.warn {
+      background: linear-gradient(135deg, #ff9a6f, #ffbc63);
+      color: #201104;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: wait;
+      transform: none;
+    }
+
+    .file-field {
+      flex: 1 1 220px;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.06);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .file-field input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .file-button {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 9px;
+      color: #04141c;
+      background: linear-gradient(135deg, #d8fff7, #8cf0dc);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .file-name {
+      flex: 1 1 auto;
+      min-width: 0;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .upload-row button {
+      flex: 0 0 auto;
+      min-width: 118px;
+    }
+
+    .action-row button {
+      flex: 1 1 0;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    .alerts {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+      position: sticky;
+      top: 12px;
+      min-height: 220px;
+    }
+
+    .alerts-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: baseline;
+    }
+
+    .alerts-title {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .alerts-total {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .alerts-list {
+      display: grid;
+      gap: 10px;
+      max-height: calc(100vh - 150px);
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .alert-card {
+      display: grid;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--panel-strong);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .alert-card img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .alert-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .alert-meta strong {
+      color: var(--text);
+      display: block;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+
+    .empty {
+      padding: 14px;
+      border-radius: 14px;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.03);
+      line-height: 1.45;
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(74, 215, 196, 0.72);
+      }
+      70% {
+        box-shadow: 0 0 0 12px rgba(74, 215, 196, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(74, 215, 196, 0);
+      }
+    }
+
+    @media (max-width: 1220px) {
+      .content {
+        grid-template-columns: 1fr;
+      }
+
+      .alerts {
+        position: static;
+      }
+    }
+
+    @media (max-width: 980px) {
+      .camera-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .shell {
+        width: min(100% - 14px, 1540px);
+        margin-top: 8px;
+      }
+
+      .topbar,
+      .alerts,
+      .camera-card {
+        border-radius: 16px;
+      }
+
+      .toolbar {
+        justify-items: stretch;
+        min-width: 0;
+      }
+
+      .metric-strip {
+        grid-template-columns: 1fr;
+      }
+
+      .camera-head {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .upload-row button,
+      .action-row button,
+      input[type="number"] {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="topbar-head">
+        <div class="brand">
+          <h1>Контроль утопающих</h1>
+          <p class="brand-copy">Четыре камеры, локальная загрузка видео и тревоги в реальном времени.</p>
+        </div>
+        <div class="toolbar">
+          <div id="connection-pill" class="status-pill">
+            <span class="status-dot"></span>
+            <span id="connection-text">Подключение к серверу...</span>
+          </div>
+        </div>
+      </div>
+      <div class="metric-strip">
+        <div class="metric-chip">
+          <span>Камер онлайн</span>
+          <strong id="metric-online">0 / {{ camera_count }}</strong>
+        </div>
+        <div class="metric-chip">
+          <span>Активных тревог</span>
+          <strong id="metric-alerts">0</strong>
+        </div>
+        <div class="metric-chip">
+          <span>Последнее обновление</span>
+          <strong id="metric-time">--:--:--</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="content">
+      <section class="camera-grid">
+        {% for cam_id in range(camera_count) %}
+        <article class="camera-card" data-camera="{{ cam_id }}">
+          <div class="camera-head">
+            <div>
+              <h2 class="camera-title">Камера {{ cam_id + 1 }}</h2>
+              <div class="video-name" data-role="video-name">Видео не загружено</div>
+            </div>
+            <div class="badge" data-role="state-badge">Ожидание</div>
+          </div>
+          <div class="stream-wrap">
+            <img class="stream" src="/api/camera/{{ cam_id }}/stream" alt="Поток камеры {{ cam_id + 1 }}">
+          </div>
+          <div class="camera-body">
+            <div class="stats">
+              <div class="stat-box">
+                <strong>Время видео</strong>
+                <span data-role="video-time">0.0 c</span>
+              </div>
+              <div class="stat-box">
+                <strong>Последнее обнаружение</strong>
+                <span data-role="last-seen">Нет данных</span>
+              </div>
+              <div class="stat-box">
+                <strong>Координаты</strong>
+                <span data-role="last-pos">-</span>
+              </div>
+              <div class="stat-box">
+                <strong>FPS</strong>
+                <span data-role="fps">0.0</span>
+              </div>
+            </div>
+
+            <div class="controls">
+              <div class="control-row upload-row">
+                <label class="file-field">
+                  <input type="file" accept="video/*" data-role="file-input">
+                  <span class="file-button">Видео</span>
+                  <span class="file-name" data-role="file-name-display">Файл не выбран</span>
+                </label>
+                <button type="button" data-action="upload">Загрузить</button>
+              </div>
+              <div class="control-row">
+                <input type="number" min="1" step="0.5" value="{{ default_threshold }}" data-role="threshold-input">
+                <button type="button" class="secondary" data-action="threshold">Сохранить порог</button>
+              </div>
+              <div class="control-row action-row">
+                <button type="button" data-action="play">Старт</button>
+                <button type="button" class="secondary warn" data-action="pause">Пауза</button>
+              </div>
+            </div>
+
+            <div class="hint" data-role="hint">Готово к работе.</div>
+          </div>
+        </article>
+        {% endfor %}
+      </section>
+
+      <aside class="alerts">
+        <div class="alerts-head">
+          <h2 class="alerts-title">Тревоги</h2>
+          <div id="alerts-total" class="alerts-total">0 событий</div>
+        </div>
+        <div id="alerts-list" class="alerts-list">
+          <div class="empty">Пока тревог нет. После срабатывания здесь появятся кадры и время события.</div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const cameraCount = {{ camera_count|tojson }};
+    const defaultThreshold = {{ default_threshold|tojson }};
+    const cameraIds = Array.from({ length: cameraCount }, (_, index) => index);
+
+    function formatSeconds(value) {
+      if (value === null || value === undefined || Number.isNaN(Number(value))) {
+        return "Нет данных";
+      }
+      return `${Number(value).toFixed(1)} c`;
+    }
+
+    function formatState(camera) {
+      if (camera.alert_active) {
+        return "Тревога";
+      }
+      const map = {
+        idle: "Ожидание",
+        paused: "Пауза",
+        playing: "В работе",
+        ended: "Завершено"
+      };
+      return map[camera.state] || camera.state;
+    }
+
+    function setHint(card, message, isError = false) {
+      const node = card.querySelector('[data-role="hint"]');
+      node.textContent = message;
+      node.style.color = isError ? "#ffb29b" : "";
+    }
+
+    function updateFileNameDisplay(card) {
+      const input = card.querySelector('[data-role="file-input"]');
+      const label = card.querySelector('[data-role="file-name-display"]');
+      const file = input && input.files ? input.files[0] : null;
+      label.textContent = file ? file.name : "Файл не выбран";
+    }
+
+    async function postJson(url, payload) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+      if (!response.ok || data.ok === false) {
+        throw new Error(data.error || "Ошибка запроса");
+      }
+      return data;
+    }
+
+    async function uploadVideo(camId, card) {
+      const input = card.querySelector('[data-role="file-input"]');
+      const button = card.querySelector('[data-action="upload"]');
+      const file = input.files[0];
+      if (!file) {
+        setHint(card, "Выберите видеофайл перед загрузкой.", true);
+        return;
+      }
+
+      button.disabled = true;
+      setHint(card, "Загрузка файла...");
+
+      const formData = new FormData();
+      formData.append("video", file);
+
+      try {
+        const response = await fetch(`/api/camera/${camId}/upload`, {
+          method: "POST",
+          body: formData
+        });
+        const data = await response.json();
+        if (!response.ok || data.ok === false) {
+          throw new Error(data.error || "Не удалось загрузить файл");
+        }
+        input.value = "";
+        updateFileNameDisplay(card);
+        setHint(card, `Загружено: ${data.filename}`);
+        await refreshStatus();
+      } catch (error) {
+        setHint(card, error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function playCamera(camId, card) {
+      const button = card.querySelector('[data-action="play"]');
+      button.disabled = true;
+      setHint(card, "Запуск анализа...");
+      try {
+        await postJson(`/api/camera/${camId}/play`, {});
+        setHint(card, "Камера запущена.");
+        await refreshStatus();
+      } catch (error) {
+        setHint(card, error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function pauseCamera(camId, card) {
+      const button = card.querySelector('[data-action="pause"]');
+      button.disabled = true;
+      setHint(card, "Остановка камеры...");
+      try {
+        const response = await fetch(`/api/camera/${camId}/pause`, { method: "POST" });
+        const data = await response.json();
+        if (!response.ok || data.ok === false) {
+          throw new Error(data.error || "Не удалось поставить на паузу");
+        }
+        setHint(card, "Поток поставлен на паузу.");
+        await refreshStatus();
+      } catch (error) {
+        setHint(card, error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function saveThreshold(camId, card) {
+      const input = card.querySelector('[data-role="threshold-input"]');
+      const button = card.querySelector('[data-action="threshold"]');
+      const seconds = Number(input.value || defaultThreshold);
+      if (!Number.isFinite(seconds) || seconds < 1) {
+        setHint(card, "Порог должен быть не меньше 1 секунды.", true);
+        return;
+      }
+
+      button.disabled = true;
+      setHint(card, "Сохранение порога...");
+      try {
+        await postJson(`/api/camera/${camId}/threshold`, { seconds });
+        setHint(card, `Порог обновлён: ${seconds.toFixed(1)} c`);
+        await refreshStatus();
+      } catch (error) {
+        setHint(card, error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function updateCameraCard(camera) {
+      const card = document.querySelector(`[data-camera="${camera.id}"]`);
+      if (!card) {
+        return;
+      }
+
+      const badge = card.querySelector('[data-role="state-badge"]');
+      badge.textContent = formatState(camera);
+      badge.classList.toggle("alert", Boolean(camera.alert_active));
+
+      card.querySelector('[data-role="video-name"]').textContent =
+        camera.video_loaded ? camera.video_name : "Видео не загружено";
+      card.querySelector('[data-role="video-time"]').textContent = formatSeconds(camera.video_time);
+      card.querySelector('[data-role="fps"]').textContent = Number(camera.fps || 0).toFixed(1);
+      card.querySelector('[data-role="last-seen"]').textContent =
+        camera.last_seen_time === null ? "Нет данных" : formatSeconds(camera.last_seen_time);
+      card.querySelector('[data-role="last-pos"]').textContent =
+        camera.last_seen_pos ? `x: ${camera.last_seen_pos[0]}, y: ${camera.last_seen_pos[1]}` : "-";
+
+      const thresholdInput = card.querySelector('[data-role="threshold-input"]');
+      if (document.activeElement !== thresholdInput) {
+        thresholdInput.value = Number(camera.threshold || defaultThreshold).toFixed(1);
+      }
+    }
+
+    function renderAlerts(alerts, total) {
+      const list = document.getElementById("alerts-list");
+      const counter = document.getElementById("alerts-total");
+      counter.textContent = `${total} событий`;
+
+      if (!alerts.length) {
+        list.innerHTML = '<div class="empty">Пока тревог нет. После срабатывания здесь появятся кадры и время события.</div>';
+        return;
+      }
+
+      list.innerHTML = alerts.map((alert) => `
+        <article class="alert-card">
+          <img src="${alert.image_url}" alt="Тревога камеры ${alert.camera_id + 1}">
+          <div class="alert-meta">
+            <div>
+              <strong>Камера ${alert.camera_id + 1}</strong>
+              <div>${alert.timestamp}</div>
+            </div>
+            <div>
+              <strong>${Number(alert.video_time).toFixed(1)} c</strong>
+              <div>момент в видео</div>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    async function refreshStatus() {
+      const pill = document.getElementById("connection-pill");
+      const connectionText = document.getElementById("connection-text");
+
+      try {
+        const response = await fetch("/api/status", { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error("Сервер вернул ошибку");
+        }
+
+        pill.classList.remove("offline");
+        connectionText.textContent = "Сервер подключён";
+        document.getElementById("metric-time").textContent = data.server_time.split(" ")[1] || data.server_time;
+        document.getElementById("metric-alerts").textContent = data.alerts_total;
+        document.getElementById("metric-online").textContent =
+          `${data.cameras.filter((camera) => camera.video_loaded).length} / ${cameraCount}`;
+
+        data.cameras.forEach(updateCameraCard);
+        renderAlerts(data.alerts, data.alerts_total);
+      } catch (error) {
+        pill.classList.add("offline");
+        connectionText.textContent = "Сервер недоступен";
+        document.getElementById("metric-time").textContent = "--:--:--";
+      }
+    }
+
+    function bindControls() {
+      cameraIds.forEach((camId) => {
+        const card = document.querySelector(`[data-camera="${camId}"]`);
+        const fileInput = card.querySelector('[data-role="file-input"]');
+        fileInput.addEventListener("change", () => updateFileNameDisplay(card));
+        card.querySelector('[data-action="upload"]').addEventListener("click", () => uploadVideo(camId, card));
+        card.querySelector('[data-action="play"]').addEventListener("click", () => playCamera(camId, card));
+        card.querySelector('[data-action="pause"]').addEventListener("click", () => pauseCamera(camId, card));
+        card.querySelector('[data-action="threshold"]').addEventListener("click", () => saveThreshold(camId, card));
+        updateFileNameDisplay(card);
+      });
+    }
+
+    bindControls();
+    refreshStatus();
+    window.setInterval(refreshStatus, 2000);
+  </script>
+</body>
+</html>
